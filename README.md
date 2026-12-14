@@ -2,7 +2,7 @@
 
 Protótipo em linha de comando da plataforma de cursos AcademiaDev, feito para o desafio da disciplina de APIs e Microsserviços (IFSP Guarulhos). O foco é a regra de negócio organizada em camadas, seguindo a Clean Architecture: o domínio e os casos de uso não sabem que existem console, CSV ou estruturas de dados em memória.
 
-Autor: Guilherme B. Costa
+Dupla: Fabio Henrique Baptista Lopes e Guilherme Barroso Costa
 
 ## Como rodar
 
