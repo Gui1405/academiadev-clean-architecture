@@ -1,0 +1,80 @@
+@startuml diagrama-camadas
+!pragma layout smetana
+set separator none
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam ArrowColor #333333
+skinparam ArrowThickness 1.5
+skinparam ranksep 50
+
+title AcademiaDev: camadas e Regra da Dependência\n(cada seta é um import; nenhuma aponta para fora)
+
+package "main\nFrameworks & Drivers" as main #D6E6F7 {
+  rectangle "academiadev.main\nMain, InitialData" as pmain
+}
+
+package "infrastructure\nInterface Adapters" as infra #D8F0D8 {
+  rectangle "academiadev.infrastructure.ui\nConsoleController, ConsoleView, ..." as pui
+  rectangle "academiadev.infrastructure.persistence\nCourseRepositoryEmMemoria, ..." as ppers
+  rectangle "academiadev.infrastructure.utils\nGenericCsvExporter (Reflection)" as putils
+}
+
+package "application\nUse Cases" as app #FADADD {
+  rectangle "academiadev.application.usecases\nMatricularAlunoUseCase, ..." as puc
+  rectangle "academiadev.application.repositories\nCourseRepository, ... (interfaces)" as prepo
+  rectangle "academiadev.application.exceptions\nNotFoundException" as pappex
+}
+
+package "domain\nEntities" as dom #FFF4C2 {
+  rectangle "academiadev.domain.entities\nCourse, Student, Enrollment, ..." as pent
+  rectangle "academiadev.domain.enums\nDifficultyLevel, CourseStatus" as penum
+  rectangle "academiadev.domain.exceptions\nBusinessException, EnrollmentException" as pex
+}
+
+pmain --> pui
+pmain --> ppers
+pmain --> putils
+pmain --> puc
+pmain --> prepo
+pmain --> pent
+pmain --> penum
+
+pui --> puc
+pui --> putils
+pui --> pent
+pui --> penum
+pui --> pex
+ppers ..|> prepo : implementa
+ppers --> pent
+
+puc --> prepo
+puc --> pappex
+puc --> pent
+puc --> penum
+puc --> pex
+prepo --> pent
+pappex --> pex
+
+pent --> penum
+pent --> pex
+
+note right of putils
+  Só a infraestrutura conhece o exportador.
+  O controller pede a lista ao caso de uso
+  e entrega ao GenericCsvExporter.
+end note
+
+note right of prepo
+  Portas: a aplicação define as interfaces
+  e a infraestrutura as implementa
+  (inversão de dependência).
+end note
+
+note right of pent
+  Domínio puro: só java.lang e java.util.
+  Nenhum import de application,
+  infrastructure ou main.
+end note
+@enduml

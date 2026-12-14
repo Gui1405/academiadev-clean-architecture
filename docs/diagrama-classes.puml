@@ -1,0 +1,594 @@
+@startuml diagrama-classes
+!pragma layout smetana
+set separator none
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam ArrowColor #444444
+skinparam ClassBorderColor #555555
+skinparam ClassBackgroundColor #FFFFFF
+skinparam PackageBorderColor #777777
+skinparam nodesep 30
+skinparam ranksep 60
+hide empty members
+
+title AcademiaDev: diagrama de classes (Clean Architecture)\nAs setas entre camadas apontam sempre para dentro: main -> infrastructure -> application -> domain
+
+package "main (Frameworks & Drivers: raiz de composição)" as LMain #D6E6F7 {
+  package "academiadev.main" {
+    class Main {
+      +{static} main(args : String[]) : void
+      +{static} criarAplicacao(scanner : Scanner, out : PrintStream) : ConsoleController
+      -{static} charsetDoConsole() : Charset
+    }
+    class InitialData {
+      +{static} USUARIOS_DE_TESTE : List<String>
+      -cadastrarCurso : CadastrarCursoUseCase
+      -cadastrarUsuario : CadastrarUsuarioUseCase
+      -matricularAluno : MatricularAlunoUseCase
+      -atualizarProgresso : AtualizarProgressoUseCase
+      -abrirTicket : AbrirTicketUseCase
+      +InitialData(cadastrarCurso, cadastrarUsuario, matricularAluno, atualizarProgresso, abrirTicket)
+      +carregar() : void
+      -cadastrarCursos() : void
+      -curso(title, description, instructor, hours, level : DifficultyLevel, status : CourseStatus) : void
+      -cadastrarUsuarios() : void
+      -matricularAlunos() : void
+      -matricula(email : String, courseTitle : String, progress : int) : void
+      -abrirTickets() : void
+    }
+  }
+}
+
+package "infrastructure (Interface Adapters)" as LInfra #D8F0D8 {
+  package "academiadev.infrastructure.ui" {
+    class ConsoleController {
+      -view : ConsoleView
+      -input : ConsoleInput
+      -autenticarUsuario : AutenticarUsuarioUseCase
+      -adminController : AdminConsoleController
+      -alunoController : AlunoConsoleController
+      -usuariosDeTeste : List<String>
+      +run() : void
+      -entrar(email : String) : void
+    }
+    class AdminConsoleController {
+      -view : ConsoleView
+      -input : ConsoleInput
+      -menu : Menu
+      -geral : GeralConsoleController
+      -relatorios : RelatoriosConsoleController
+      -exportacao : ExportacaoConsoleController
+      -listarCursos : ListarCursosUseCase
+      -alterarStatusCurso : AlterarStatusCursoUseCase
+      -listarAlunos : ListarAlunosUseCase
+      -alterarPlanoAluno : AlterarPlanoAlunoUseCase
+      -atenderTicket : AtenderTicketUseCase
+      -contarTicketsPendentes : ContarTicketsPendentesUseCase
+      ~abrir(admin : User) : void
+      -alterarStatus(admin : User) : void
+      -alterarPlano(admin : User) : void
+      -atender(admin : User) : void
+    }
+    class AlunoConsoleController {
+      -view : ConsoleView
+      -input : ConsoleInput
+      -menu : Menu
+      -geral : GeralConsoleController
+      -listarCatalogo : ListarCatalogoUseCase
+      -matricularAluno : MatricularAlunoUseCase
+      -consultarMatriculas : ConsultarMatriculasUseCase
+      -atualizarProgresso : AtualizarProgressoUseCase
+      -cancelarMatricula : CancelarMatriculaUseCase
+      ~abrir(aluno : User) : void
+      -matricular(aluno : User) : void
+      -consultar(aluno : User) : void
+      -atualizar(aluno : User) : void
+      -cancelar(aluno : User) : void
+      -escolherMatricula(aluno : User, pergunta : String) : Optional<Enrollment>
+    }
+    class GeralConsoleController {
+      -view : ConsoleView
+      -input : ConsoleInput
+      -listarCatalogo : ListarCatalogoUseCase
+      -abrirTicket : AbrirTicketUseCase
+      ~mostrarCatalogo() : void
+      ~abrirTicket(usuario : User) : void
+    }
+    class RelatoriosConsoleController {
+      -view : ConsoleView
+      -input : ConsoleInput
+      -menu : Menu
+      -cursosPorNivel : GerarRelatorioCursosPorNivelUseCase
+      -instrutoresAtivos : GerarRelatorioInstrutoresAtivosUseCase
+      -alunosPorPlano : GerarRelatorioAlunosPorPlanoUseCase
+      -mediaProgresso : GerarRelatorioMediaProgressoUseCase
+      -alunoComMaisMatriculas : GerarRelatorioAlunoComMaisMatriculasUseCase
+      -consultarMatriculas : ConsultarMatriculasUseCase
+      ~abrir() : void
+      -mostrarCursosPorNivel() : void
+      -mostrarInstrutores() : void
+      -mostrarAlunosPorPlano() : void
+      -mostrarMedia() : void
+      -mostrarAlunoComMaisMatriculas() : void
+    }
+    class ExportacaoConsoleController {
+      -view : ConsoleView
+      -input : ConsoleInput
+      -menu : Menu
+      -exporter : GenericCsvExporter
+      -listarCursos : ListarCursosUseCase
+      -listarAlunos : ListarAlunosUseCase
+      -listarMatriculas : ListarMatriculasUseCase
+      -cursosPorNivel : GerarRelatorioCursosPorNivelUseCase
+      ~abrir() : void
+      -exportarCursosDeUmNivel() : void
+      -exportar(tipo : Class<?>, dados : List<?>) : void
+    }
+    class ConsoleView {
+      -out : PrintStream
+      ~cabecalho(usuariosDeTeste : List<String>) : void
+      ~boasVindas(user : User) : void
+      ~menu(titulo : String, opcoes : List<String>, rotuloSair : String) : void
+      ~pergunta(rotulo : String) : void
+      ~titulo(titulo : String) : void
+      ~mensagem(texto : String) : void
+      ~sucesso(texto : String) : void
+      ~erro(texto : String) : void
+      ~listaNumerada(itens : List<String>) : void
+      ~cursos(cursos : List<Course>) : void
+      ~matriculas(matriculas : List<Enrollment>) : void
+      ~instrutores(instrutores : Set<String>) : void
+      ~alunosPorPlano(alunosPorPlano : Map<String, List<Student>>) : void
+      ~mediaDeProgresso(media : double) : void
+      ~ticket(ticket : SupportTicket) : void
+      ~csv(csv : String) : void
+      ~despedida() : void
+      ~descreverCurso(curso : Course) : String
+      ~descreverMatricula(matricula : Enrollment) : String
+      ~descreverAluno(aluno : Student) : String
+    }
+    class ConsoleInput {
+      -scanner : Scanner
+      -view : ConsoleView
+      ~lerTexto(rotulo : String) : String
+      ~lerInteiro(rotulo : String) : int
+      ~escolher(rotulo : String, itens : List<T>, descricao : Function<T, String>) : T
+    }
+    class Menu <<package-private>> {
+      -view : ConsoleView
+      -input : ConsoleInput
+      ~abrir(titulo : Supplier<String>, opcoes : List<OpcaoDeMenu>, rotuloSair : String) : void
+      -buscar(escolha : String, opcoes : List<OpcaoDeMenu>) : Optional<OpcaoDeMenu>
+      -executar(acao : Runnable) : void
+    }
+    class OpcaoDeMenu <<record>> {
+      rotulo : String
+      acao : Runnable
+    }
+    class EntradaEncerradaException <<package-private>>
+  }
+
+  package "academiadev.infrastructure.persistence" {
+    class CourseRepositoryEmMemoria {
+      -coursesByTitle : Map<String, Course>
+      +save(course : Course) : void
+      +findByTitle(title : String) : Optional<Course>
+      +findAll() : List<Course>
+    }
+    class UserRepositoryEmMemoria {
+      -usersByEmail : Map<String, User>
+      +save(user : User) : void
+      +findByEmail(email : String) : Optional<User>
+      +findAll() : List<User>
+    }
+    class EnrollmentRepositoryEmMemoria {
+      -enrollments : List<Enrollment>
+      +save(enrollment : Enrollment) : void
+      +findByStudent(student : Student) : List<Enrollment>
+      +findAll() : List<Enrollment>
+    }
+    class SupportTicketQueueEmMemoria {
+      -tickets : Queue<SupportTicket>
+      +addTicket(ticket : SupportTicket) : void
+      +nextTicket() : SupportTicket
+      +isEmpty() : boolean
+      +size() : int
+    }
+  }
+
+  package "academiadev.infrastructure.utils" {
+    class GenericCsvExporter {
+      -{static} SEPARATOR : String
+      -{static} LINE_BREAK : String
+      +export(items : List<?>, type : Class<?>, columns : List<String>) : String
+      +availableColumns(type : Class<?>) : List<String>
+      -instanceFields(type : Class<?>) : List<Field>
+      -findField(type : Class<?>, column : String) : Field
+      -read(field : Field, item : Object) : Object
+      -escape(value : Object) : String
+    }
+  }
+}
+
+package "application (Use Cases)" as LApp #FADADD {
+  package "academiadev.application.usecases" {
+    class CadastrarCursoUseCase {
+      -courseRepository : CourseRepository
+      +execute(course : Course) : Course
+    }
+    class ListarCatalogoUseCase {
+      -courseRepository : CourseRepository
+      +execute() : List<Course>
+    }
+    class ListarCursosUseCase {
+      -courseRepository : CourseRepository
+      +execute() : List<Course>
+    }
+    class AlterarStatusCursoUseCase {
+      -userRepository : UserRepository
+      -courseRepository : CourseRepository
+      +execute(adminEmail : String, courseTitle : String, newStatus : CourseStatus) : Course
+    }
+    class CadastrarUsuarioUseCase {
+      -userRepository : UserRepository
+      +execute(user : User) : User
+    }
+    class AutenticarUsuarioUseCase {
+      -userRepository : UserRepository
+      +execute(email : String) : User
+    }
+    class ListarAlunosUseCase {
+      -userRepository : UserRepository
+      +execute() : List<Student>
+    }
+    class AlterarPlanoAlunoUseCase {
+      -userRepository : UserRepository
+      +execute(adminEmail : String, studentEmail : String, newPlan : SubscriptionPlan) : Student
+    }
+    class MatricularAlunoUseCase {
+      -userRepository : UserRepository
+      -courseRepository : CourseRepository
+      -enrollmentRepository : EnrollmentRepository
+      +execute(studentEmail : String, courseTitle : String) : Enrollment
+    }
+    class ConsultarMatriculasUseCase {
+      -userRepository : UserRepository
+      -enrollmentRepository : EnrollmentRepository
+      +execute(studentEmail : String) : List<Enrollment>
+    }
+    class AtualizarProgressoUseCase {
+      -userRepository : UserRepository
+      -courseRepository : CourseRepository
+      -enrollmentRepository : EnrollmentRepository
+      +execute(studentEmail : String, courseTitle : String, progress : int) : Enrollment
+    }
+    class CancelarMatriculaUseCase {
+      -userRepository : UserRepository
+      -courseRepository : CourseRepository
+      -enrollmentRepository : EnrollmentRepository
+      +execute(studentEmail : String, courseTitle : String) : Enrollment
+    }
+    class ListarMatriculasUseCase {
+      -enrollmentRepository : EnrollmentRepository
+      +execute() : List<Enrollment>
+    }
+    class AbrirTicketUseCase {
+      -userRepository : UserRepository
+      -ticketQueue : SupportTicketQueue
+      +execute(authorEmail : String, title : String, message : String) : SupportTicket
+    }
+    class AtenderTicketUseCase {
+      -userRepository : UserRepository
+      -ticketQueue : SupportTicketQueue
+      +execute(adminEmail : String) : Optional<SupportTicket>
+    }
+    class ContarTicketsPendentesUseCase {
+      -ticketQueue : SupportTicketQueue
+      +execute() : int
+    }
+    class GerarRelatorioCursosPorNivelUseCase {
+      -courseRepository : CourseRepository
+      +execute(level : DifficultyLevel) : List<Course>
+    }
+    class GerarRelatorioInstrutoresAtivosUseCase {
+      -courseRepository : CourseRepository
+      +execute() : Set<String>
+    }
+    class GerarRelatorioAlunosPorPlanoUseCase {
+      -userRepository : UserRepository
+      +execute() : Map<String, List<Student>>
+    }
+    class GerarRelatorioMediaProgressoUseCase {
+      -enrollmentRepository : EnrollmentRepository
+      +execute() : double
+    }
+    class GerarRelatorioAlunoComMaisMatriculasUseCase {
+      -enrollmentRepository : EnrollmentRepository
+      +execute() : Optional<Student>
+    }
+    class Buscas <<package-private>> {
+      ~{static} usuario(userRepository : UserRepository, email : String) : User
+      ~{static} aluno(userRepository : UserRepository, email : String) : Student
+      ~{static} curso(courseRepository : CourseRepository, title : String) : Course
+      ~{static} matriculaAtiva(enrollmentRepository : EnrollmentRepository, student : Student, course : Course) : Enrollment
+    }
+    class OrdemAlfabetica <<package-private>> {
+      ~{static} PT_BR : Comparator<String>
+    }
+  }
+
+  package "academiadev.application.repositories" {
+    interface CourseRepository {
+      +save(course : Course) : void
+      +findByTitle(title : String) : Optional<Course>
+      +findAll() : List<Course>
+    }
+    interface UserRepository {
+      +save(user : User) : void
+      +findByEmail(email : String) : Optional<User>
+      +findAll() : List<User>
+    }
+    interface EnrollmentRepository {
+      +save(enrollment : Enrollment) : void
+      +findByStudent(student : Student) : List<Enrollment>
+      +findAll() : List<Enrollment>
+    }
+    interface SupportTicketQueue {
+      +addTicket(ticket : SupportTicket) : void
+      +nextTicket() : SupportTicket
+      +isEmpty() : boolean
+      +size() : int
+    }
+  }
+
+  package "academiadev.application.exceptions" {
+    class NotFoundException
+  }
+}
+
+package "domain (Entities)" as LDomain #FFF4C2 {
+  package "academiadev.domain.entities" {
+    abstract class User {
+      -{static} EMAIL_FORMAT : Pattern
+      -name : String
+      -email : String
+      #User(name : String, email : String)
+      +{static} normalizeEmail(email : String) : String
+      +{abstract} isAdmin() : boolean
+      +ensureIsAdmin(action : String) : void
+    }
+    class Admin {
+      +isAdmin() : boolean
+    }
+    class Student {
+      -subscriptionPlan : SubscriptionPlan
+      +isAdmin() : boolean
+      +canEnroll(activeEnrollments : long) : boolean
+      +enrollIn(course : Course, currentEnrollments : List<Enrollment>) : Enrollment
+      +changePlan(newPlan : SubscriptionPlan) : void
+    }
+    abstract class SubscriptionPlan {
+      +{abstract} getName() : String
+      +{abstract} allowsEnrollment(activeEnrollments : long) : boolean
+      +{abstract} describeLimit() : String
+    }
+    class BasicPlan {
+      +{static} MAX_ACTIVE_ENROLLMENTS : int = 3
+      +getName() : String
+      +allowsEnrollment(activeEnrollments : long) : boolean
+      +describeLimit() : String
+    }
+    class PremiumPlan {
+      +getName() : String
+      +allowsEnrollment(activeEnrollments : long) : boolean
+      +describeLimit() : String
+    }
+    class Course {
+      -title : String
+      -description : String
+      -instructorName : String
+      -durationInHours : int
+      -difficultyLevel : DifficultyLevel
+      -status : CourseStatus
+      +isActive() : boolean
+      +changeStatus(newStatus : CourseStatus) : void
+    }
+    class Enrollment {
+      +{static} MIN_PROGRESS : int = 0
+      +{static} MAX_PROGRESS : int = 100
+      -student : Student
+      -course : Course
+      -progress : int
+      -active : boolean
+      ~Enrollment(student : Student, course : Course)
+      +updateProgress(newProgress : int) : void
+      +cancel() : void
+      +isActive() : boolean
+      +isCompleted() : boolean
+      +belongsTo(other : Student) : boolean
+      +isFor(other : Course) : boolean
+    }
+    class SupportTicket {
+      -title : String
+      -message : String
+      -author : User
+    }
+    class Validation <<package-private>> {
+      ~{static} requireText(value : String, message : String) : String
+      ~{static} requireNonNull(value : T, message : String) : T
+    }
+  }
+
+  package "academiadev.domain.enums" {
+    enum DifficultyLevel {
+      BEGINNER
+      INTERMEDIATE
+      ADVANCED
+    }
+    enum CourseStatus {
+      ACTIVE
+      INACTIVE
+    }
+  }
+
+  package "academiadev.domain.exceptions" {
+    class BusinessException
+    class EnrollmentException
+  }
+}
+
+' main
+Main ..> InitialData : <<create>>
+Main ..> ConsoleController : <<create>>
+Main ..> CourseRepositoryEmMemoria : <<create>>
+Main ..> UserRepositoryEmMemoria : <<create>>
+Main ..> EnrollmentRepositoryEmMemoria : <<create>>
+Main ..> SupportTicketQueueEmMemoria : <<create>>
+Main ..> GenericCsvExporter : <<create>>
+InitialData --> CadastrarCursoUseCase
+InitialData --> CadastrarUsuarioUseCase
+InitialData --> MatricularAlunoUseCase
+InitialData --> AtualizarProgressoUseCase
+InitialData --> AbrirTicketUseCase
+
+' infrastructure.ui
+ConsoleController --> AdminConsoleController
+ConsoleController --> AlunoConsoleController
+ConsoleController --> AutenticarUsuarioUseCase
+ConsoleController --> ConsoleView
+ConsoleController --> ConsoleInput
+AdminConsoleController --> GeralConsoleController
+AdminConsoleController --> RelatoriosConsoleController
+AdminConsoleController --> ExportacaoConsoleController
+AlunoConsoleController --> GeralConsoleController
+AdminConsoleController *-- Menu
+AlunoConsoleController *-- Menu
+RelatoriosConsoleController *-- Menu
+ExportacaoConsoleController *-- Menu
+Menu --> ConsoleInput
+Menu --> ConsoleView
+Menu "1" o-- "*" OpcaoDeMenu
+ConsoleInput --> ConsoleView
+ConsoleInput ..> EntradaEncerradaException : <<throws>>
+ExportacaoConsoleController --> GenericCsvExporter
+
+AdminConsoleController --> ListarCursosUseCase
+AdminConsoleController --> AlterarStatusCursoUseCase
+AdminConsoleController --> ListarAlunosUseCase
+AdminConsoleController --> AlterarPlanoAlunoUseCase
+AdminConsoleController --> AtenderTicketUseCase
+AdminConsoleController --> ContarTicketsPendentesUseCase
+AlunoConsoleController --> ListarCatalogoUseCase
+AlunoConsoleController --> MatricularAlunoUseCase
+AlunoConsoleController --> ConsultarMatriculasUseCase
+AlunoConsoleController --> AtualizarProgressoUseCase
+AlunoConsoleController --> CancelarMatriculaUseCase
+GeralConsoleController --> ListarCatalogoUseCase
+GeralConsoleController --> AbrirTicketUseCase
+RelatoriosConsoleController --> GerarRelatorioCursosPorNivelUseCase
+RelatoriosConsoleController --> GerarRelatorioInstrutoresAtivosUseCase
+RelatoriosConsoleController --> GerarRelatorioAlunosPorPlanoUseCase
+RelatoriosConsoleController --> GerarRelatorioMediaProgressoUseCase
+RelatoriosConsoleController --> GerarRelatorioAlunoComMaisMatriculasUseCase
+RelatoriosConsoleController --> ConsultarMatriculasUseCase
+ExportacaoConsoleController --> ListarCursosUseCase
+ExportacaoConsoleController --> ListarAlunosUseCase
+ExportacaoConsoleController --> ListarMatriculasUseCase
+ExportacaoConsoleController --> GerarRelatorioCursosPorNivelUseCase
+
+' infrastructure.persistence implementa as portas da aplicação
+CourseRepositoryEmMemoria ..|> CourseRepository
+UserRepositoryEmMemoria ..|> UserRepository
+EnrollmentRepositoryEmMemoria ..|> EnrollmentRepository
+SupportTicketQueueEmMemoria ..|> SupportTicketQueue
+
+' application: casos de uso dependem só das interfaces
+CadastrarCursoUseCase --> CourseRepository
+ListarCatalogoUseCase --> CourseRepository
+ListarCursosUseCase --> CourseRepository
+AlterarStatusCursoUseCase --> UserRepository
+AlterarStatusCursoUseCase --> CourseRepository
+CadastrarUsuarioUseCase --> UserRepository
+AutenticarUsuarioUseCase --> UserRepository
+ListarAlunosUseCase --> UserRepository
+AlterarPlanoAlunoUseCase --> UserRepository
+MatricularAlunoUseCase --> UserRepository
+MatricularAlunoUseCase --> CourseRepository
+MatricularAlunoUseCase --> EnrollmentRepository
+ConsultarMatriculasUseCase --> UserRepository
+ConsultarMatriculasUseCase --> EnrollmentRepository
+AtualizarProgressoUseCase --> UserRepository
+AtualizarProgressoUseCase --> CourseRepository
+AtualizarProgressoUseCase --> EnrollmentRepository
+CancelarMatriculaUseCase --> UserRepository
+CancelarMatriculaUseCase --> CourseRepository
+CancelarMatriculaUseCase --> EnrollmentRepository
+ListarMatriculasUseCase --> EnrollmentRepository
+AbrirTicketUseCase --> UserRepository
+AbrirTicketUseCase --> SupportTicketQueue
+AtenderTicketUseCase --> UserRepository
+AtenderTicketUseCase --> SupportTicketQueue
+ContarTicketsPendentesUseCase --> SupportTicketQueue
+GerarRelatorioCursosPorNivelUseCase --> CourseRepository
+GerarRelatorioInstrutoresAtivosUseCase --> CourseRepository
+GerarRelatorioAlunosPorPlanoUseCase --> UserRepository
+GerarRelatorioMediaProgressoUseCase --> EnrollmentRepository
+GerarRelatorioAlunoComMaisMatriculasUseCase --> EnrollmentRepository
+Buscas ..> NotFoundException : <<throws>>
+NotFoundException --|> BusinessException
+
+' portas: cada interface manipula uma entidade do domínio
+CourseRepository ..> Course
+UserRepository ..> User
+EnrollmentRepository ..> Enrollment
+SupportTicketQueue ..> SupportTicket
+
+' arrumação: casos de uso empilhados por assunto
+CadastrarCursoUseCase -[hidden]down- ListarCatalogoUseCase
+ListarCatalogoUseCase -[hidden]down- ListarCursosUseCase
+ListarCursosUseCase -[hidden]down- AlterarStatusCursoUseCase
+CadastrarUsuarioUseCase -[hidden]down- AutenticarUsuarioUseCase
+AutenticarUsuarioUseCase -[hidden]down- ListarAlunosUseCase
+ListarAlunosUseCase -[hidden]down- AlterarPlanoAlunoUseCase
+MatricularAlunoUseCase -[hidden]down- ConsultarMatriculasUseCase
+ConsultarMatriculasUseCase -[hidden]down- AtualizarProgressoUseCase
+AtualizarProgressoUseCase -[hidden]down- CancelarMatriculaUseCase
+CancelarMatriculaUseCase -[hidden]down- ListarMatriculasUseCase
+AbrirTicketUseCase -[hidden]down- AtenderTicketUseCase
+AtenderTicketUseCase -[hidden]down- ContarTicketsPendentesUseCase
+ContarTicketsPendentesUseCase -[hidden]down- Buscas
+Buscas -[hidden]down- OrdemAlfabetica
+GerarRelatorioCursosPorNivelUseCase -[hidden]down- GerarRelatorioInstrutoresAtivosUseCase
+GerarRelatorioInstrutoresAtivosUseCase -[hidden]down- GerarRelatorioAlunosPorPlanoUseCase
+GerarRelatorioAlunosPorPlanoUseCase -[hidden]down- GerarRelatorioMediaProgressoUseCase
+GerarRelatorioMediaProgressoUseCase -[hidden]down- GerarRelatorioAlunoComMaisMatriculasUseCase
+
+' domain
+Admin --|> User
+Student --|> User
+BasicPlan --|> SubscriptionPlan
+PremiumPlan --|> SubscriptionPlan
+Student "*" --> "1" SubscriptionPlan : subscriptionPlan
+Student ..> Enrollment : <<create>>
+Enrollment "*" --> "1" Student : student
+Enrollment "*" --> "1" Course : course
+SupportTicket "*" --> "1" User : author
+Course --> DifficultyLevel
+Course --> CourseStatus
+EnrollmentException --|> BusinessException
+Student ..> EnrollmentException : <<throws>>
+Enrollment ..> EnrollmentException : <<throws>>
+
+legend bottom left
+  Convenções: getters, equals, hashCode, toString e construtores que só copiam parâmetros foram omitidos.
+  Os casos de uso recebem as interfaces de repositório pelo construtor e as guardam em campos final;
+  eles também usam as entidades do domínio, mas essas setas para o domínio foram omitidas para não poluir.
+  O Main também instancia todos os casos de uso e controllers; essas setas <<create>> foram omitidas.
+  Todos os controllers de menu usam ConsoleView e ConsoleInput (campos view e input); as setas aparecem só em ConsoleController e Menu.
+  BusinessException estende RuntimeException. Cores: azul = main, verde = infrastructure,
+  rosa = application, amarelo = domain (as mesmas dos círculos da Clean Architecture).
+endlegend
+@enduml
